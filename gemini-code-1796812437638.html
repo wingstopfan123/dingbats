@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dingbats Challenge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  box-sizing: border-box;
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --tile: #e4e9f5;
+  --fg: #12182b;
+  --muted: #566078;
+  --line: #c9d0e0;
+  --accent: #2a47e8;
+  --accent-fg: #ffffff;
+  --ok: #17784a;
+  --bad: #b3261e;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1222; --surface: #151c32; --tile: #1d2644; --fg: #e8ecf8; --muted: #9aa5c4;
+    --line: #2b3558; --accent: #7e92ff; --accent-fg: #0d1222; --ok: #55d198; --bad: #ff8a80;
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.5 var(--font-body);
+  padding: 32px 16px 56px;
+}
+main { max-width: 640px; margin: 0 auto; display: grid; gap: 28px; }
+h1 { font: 700 clamp(2rem, 7vw, 2.75rem)/1.05 var(--font-display); letter-spacing: -0.02em; margin: 0 0 8px; }
+.lede { color: var(--muted); margin: 0; max-width: 52ch; }
+.label { font: 600 0.75rem/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+input[type=text] {
+  width: 100%; font: 500 1rem var(--font-body); color: var(--fg); background: var(--surface);
+  border: 1.5px solid var(--line); border-radius: 4px; padding: 12px 14px;
+}
+input[type=text]:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.puzzles { display: grid; gap: 14px; padding: 0; margin: 0; list-style: none; }
+.puzzle { background: var(--surface); border: 1.5px solid var(--line); border-radius: 6px; padding: 14px; display: grid; gap: 12px; }
+.puzzle .label { display: flex; justify-content: space-between; }
+.mark.ok { color: var(--ok); }
+.mark.bad { color: var(--bad); }
+.tile.img {
+  background: #fff; border-radius: 4px; padding: 12px;
+  display: flex; align-items: center; justify-content: center;
+}
+.tile.img img { display: block; width: auto; height: auto; max-width: 100%; max-height: 300px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+button {
+  font: 600 1rem var(--font-body); background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 4px;
+  padding: 13px 22px; cursor: pointer;
+}
+.status { margin: 0; font-size: 0.95rem; min-height: 1.4em; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Verify you are human</h1>
+    <p class="lede">Complete these 4 dingbats to unlock the door</p>
+  </header>
+
+  <form id="sheet" novalidate>
+    <div style="display:grid;gap:28px">
+      <ol class="puzzles" id="puzzles"></ol>
+      <div class="actions">
+        <button type="submit" id="submit">Submit answers</button>
+        <p class="status" id="status" role="status"></p>
+      </div>
+    </div>
+  </form>
+</main>
+
+<script>
+(function () {
+  var PUZZLES = [
+    { img: "p1.png", w: 970, h: 614, alt: "Two conical lab flasks. The left one is empty with sparks of noise above it. The right one is filled with blue liquid." },
+    { img: "p2.png", w: 1078, h: 490, alt: "A crossed-out microphone icon, an arrow, then a person covering their ears with a blurred, shaking look." },
+    { img: "p3.png", w: 548, h: 740, alt: "Autumn leaves blowing above a crossed-out ear icon." },
+    { img: "p4.png", w: 1086, h: 486, alt: "A red number 3 with the word woof written twice beside it, next to a green number 3." }
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var list = $("puzzles");
+
+  PUZZLES.forEach(function (p, i) {
+    var li = document.createElement("li");
+    li.className = "puzzle";
+    var lab = document.createElement("div");
+    lab.className = "label";
+    var a = document.createElement("span"); a.textContent = "Puzzle " + (i + 1);
+    var b = document.createElement("span"); b.id = "mark-" + i; b.className = "mark"; b.textContent = (i + 1) + " of " + PUZZLES.length;
+    lab.appendChild(a); lab.appendChild(b);
+
+    var tile = document.createElement("div");
+    tile.className = "tile img";
+    var im = document.createElement("img");
+    im.src = p.img; im.alt = p.alt; im.width = p.w; im.height = p.h; im.decoding = "async";
+    tile.appendChild(im);
+
+    var inp = document.createElement("input");
+    inp.type = "text"; inp.id = "ans-" + i; inp.maxLength = 120;
+    inp.setAttribute("aria-label", "Answer for puzzle " + (i + 1));
+    inp.placeholder = "Your answer";
+    inp.addEventListener("input", function () {
+      var m = $("mark-" + i); m.textContent = (i + 1) + " of " + PUZZLES.length; m.className = "mark";
+    });
+
+    li.appendChild(lab); li.appendChild(tile); li.appendChild(inp);
+    list.appendChild(li);
+  });
+
+  var statusEl = $("status");
+  function say(msg, kind) {
+    statusEl.textContent = msg;
+    statusEl.className = "status" + (kind ? " " + kind : "");
+  }
+
+  var KEY = [
+    [["empt", "hollow", "vacant"],
+     ["vessel", "barrel", "can", "tin", "drum", "pot", "jar", "container", "bucket", "pail", "cask", "bottle"],
+     ["nois", "sound", "loud", "rattl", "clang", "clatter", "racket", "din", "echo", "talk", "speak", "rumbl"]],
+    [["silen", "quiet", "hush", "mute", "calm"],
+     ["deaf", "deafen", "loud", "thunder", "roar"]],
+    [["fall", "fell", "autumn"],
+     ["ear"],
+     ["deaf", "dear", "unheard", "ignor"]],
+    [["bark", "woof", "dog"],
+     ["wrong", "incorrect", "mistak", "bad"],
+     ["tree"]]
+  ];
+
+  function lev(a, b) {
+    var m = [], i, j;
+    for (i = 0; i <= a.length; i++) m[i] = [i];
+    for (j = 1; j <= b.length; j++) m[0][j] = j;
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++)
+      m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return m[a.length][b.length];
+  }
+
+  function hit(tok, stem) {
+    if (stem.length <= 3) return tok === stem || tok === stem + "s";
+    if (tok.indexOf(stem) === 0) return true;
+    return stem.length >= 5 && lev(tok.slice(0, stem.length), stem) <= 1;
+  }
+
+  function check(i, text) {
+    var toks = text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(Boolean);
+    return KEY[i].every(function (group) {
+      return group.some(function (stem) { return toks.some(function (t) { return hit(t, stem); }); });
+    });
+  }
+
+  $("sheet").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var ans = PUZZLES.map(function (_, i) { return $("ans-" + i).value.trim(); });
+    if (!ans.some(Boolean)) { say("Type at least one answer first.", "bad"); return; }
+
+    var ok = ans.map(function (a, i) { return a ? check(i, a) : false; });
+    var score = ok.filter(Boolean).length;
+
+    ok.forEach(function (v, i) {
+      var m = $("mark-" + i);
+      m.textContent = v ? "Correct" : "Not quite";
+      m.className = "mark " + (v ? "ok" : "bad");
+    });
+
+    if (score === PUZZLES.length) {
+      say("Verified. All " + PUZZLES.length + " correct, the door is unlocked.", "ok");
+    } else {
+      say(score + " of " + PUZZLES.length + " correct. Fix the ones marked and submit again.", "bad");
+    }
+  });
+})();
+</script>
+</body>
+</html>
